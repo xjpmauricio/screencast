@@ -401,6 +401,28 @@ public partial class MainWindow : Window
 
     private void Stop_Click(object sender, RoutedEventArgs e) => _ = StopCastAsync(stopTv: true);
 
+    /// <summary>
+    /// Miracast: o Windows não deixa uma app iniciar o espelhamento, mas podemos abrir o painel "Transmitir" (Win+K)
+    /// já com a lista de ecrãs sem fios — a TV Samsung aparece lá (Screen Mirroring). Atraso ~0,1–0,3 s.
+    /// </summary>
+    private async void Miracast_Click(object sender, RoutedEventArgs e)
+    {
+        // Os dois ao mesmo tempo não fazem sentido (e a TV mudaria de fonte): pára o modo DLNA primeiro.
+        if (_session != null) await StopCastAsync(stopTv: true);
+        try
+        {
+            Native.keybd_event(Native.VK_LWIN, 0, 0, UIntPtr.Zero);
+            Native.keybd_event(Native.VK_K, 0, 0, UIntPtr.Zero);
+            Native.keybd_event(Native.VK_K, 0, Native.KEYEVENTF_KEYUP, UIntPtr.Zero);
+            Native.keybd_event(Native.VK_LWIN, 0, Native.KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
+        catch
+        {
+            try { Process.Start(new ProcessStartInfo("ms-settings-connectabledevices:devicediscovery") { UseShellExecute = true }); } catch { }
+        }
+        ShowToast("Escolhe a TV na lista do Windows. Para terminar, volta a abrir este painel (Win+K) e carrega em Desligar.");
+    }
+
     private void OnSessionFailed(CastSession session, string message)
     {
         if (!ReferenceEquals(session, _session)) return; // já foi substituída
