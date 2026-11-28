@@ -11,6 +11,7 @@
     <AssemblyName>ScreenCast</AssemblyName>
     <RootNamespace>ScreenCast</RootNamespace>
     <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\ScreenCast.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
 
@@ -22,6 +23,10 @@
 
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\ScreenCast.ico" />
   </ItemGroup>
 
   <ItemGroup>

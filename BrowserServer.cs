@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -203,8 +203,13 @@ if(poll){startPoll();}else{
  // Se o MJPEG não arrancar em 5 s, muda para modo compatível
  setTimeout(function(){if(!v.naturalWidth){startPoll();}},5000);
 }
-document.body.onclick=function(){var e=document.documentElement;
- var f=e.requestFullscreen||e.webkitRequestFullscreen||e.mozRequestFullScreen;if(f){f.call(e);}};
+function fs(){var e=document.documentElement;
+ if(document.fullscreenElement||document.webkitFullscreenElement){return;}
+ var f=e.requestFullscreen||e.webkitRequestFullscreen||e.webkitRequestFullScreen||e.mozRequestFullScreen;
+ if(f){try{f.call(e);}catch(x){}}}
+// Ecrã inteiro precisa de um gesto: clique, ou a tecla OK do comando (a app do PC carrega-a sozinha).
+document.body.onclick=fs;
+document.onkeydown=function(ev){var k=ev.keyCode||ev.which;if(k===13||k===32){fs();if(ev.preventDefault){ev.preventDefault();}}};
 </script></body></html>
 """;
 }

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -502,15 +502,112 @@ public partial class MainWindow : Window
         ShowToast(port != _settings.BrowserPort
             ? $"A porta {_settings.BrowserPort} estava ocupada — a usar {port}."
             : "Pronto! Abre o endereço no browser da TV.");
+        _ = OpenOnTvAsync(port);
+    }
+
+    private CancellationTokenSource? _tvOpenCts;
+    /// <summary>TV onde abrimos o browser (para o pôr em ecrã inteiro e o fechar no fim).</summary>
+    private (DlnaDevice Tv, string Token)? _browserTv;
+
+    /// <summary>
+    /// Se houver uma TV Samsung na rede, manda-a abrir o browser no endereço do stream (API remota da Samsung).
+    /// Sem Samsung, ou se falhar, fica como antes: o utilizador abre o endereço à mão.
+    /// </summary>
+    /// <summary>
+    /// Ecrã inteiro no browser da TV: precisa de um "gesto" do utilizador, por isso carregamos no OK do comando
+    /// (pela API remota) assim que a TV começa a receber imagens. A página trata o OK como pedido de ecrã inteiro.
+    /// </summary>
+    private async Task GoFullscreenOnTvAsync(DlnaDevice tv, string token, CancellationToken ct)
+    {
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (_browserServer.ViewerCount == 0)
+        {
+            if (DateTime.UtcNow > until || _capturer == null) return;
+            await Task.Delay(300, ct);
+        }
+        await Task.Delay(1500, ct); // a primeira imagem já está desenhada
+        if (_capturer == null) return;
+        await SamsungRemote.SendKeyAsync(tv.Address, token, "KEY_ENTER", ct);
+    }
+
+    private async Task OpenOnTvAsync(int port)
+    {
+        _tvOpenCts?.Cancel();
+        var cts = _tvOpenCts = new CancellationTokenSource();
+        var ct = cts.Token;
+        try
+        {
+            List<DlnaDevice> Samsungs() => _devices.Select(d => d.Device)
+                .Where(d => d.Manufacturer.Contains("Samsung", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(d => d.Udn == _settings.LastDeviceUdn)
+                .ToList();
+
+            var candidates = Samsungs();
+            if (candidates.Count == 0 && !_searching)
+            {
+                await SearchAsync(); // ainda não se procurou (ou a TV estava desligada)
+                if (ct.IsCancellationRequested) return;
+                candidates = Samsungs();
+            }
+
+            foreach (var tv in candidates)
+            {
+                if (!await SamsungRemote.IsAvailableAsync(tv.Address, ct)) continue;
+                if (ct.IsCancellationRequested || _capturer == null) return;
+
+                var url = $"http://{NetUtil.LocalAddressFor(tv.Address)}:{port}";
+                _settings.SamsungTokens.TryGetValue(tv.Udn, out var token);
+                ShowToast($"A abrir o browser na {tv.Name}…");
+
+                var r = await SamsungRemote.OpenBrowserAsync(tv.Address, url, token,
+                    () => Dispatcher.BeginInvoke(() => ShowToast($"Na TV, aceita o pedido do ScreenCast (carrega em Permitir) — só da primeira vez.")),
+                    ct);
+                if (ct.IsCancellationRequested || _capturer == null) return;
+
+                if (r.Ok)
+                {
+                    if (!string.IsNullOrEmpty(r.Token) && r.Token != token)
+                    {
+                        _settings.SamsungTokens[tv.Udn] = r.Token;
+                        _settings.Save();
+                    }
+                    ShowToast($"Browser aberto na {tv.Name} — a imagem aparece em poucos segundos.");
+                    if (!string.IsNullOrEmpty(r.Token))
+                    {
+                        _browserTv = (tv, r.Token);
+                        await GoFullscreenOnTvAsync(tv, r.Token, ct);
+                    }
+                }
+                else
+                {
+                    ShowToast(r.Message + " Abre o endereço à mão no browser da TV.");
+                }
+                return;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Log.Write("abrir browser na TV: " + ex);
+            if (!ct.IsCancellationRequested) ShowToast("Não foi possível abrir o browser na TV: " + ex.Message);
+        }
     }
 
     private async Task StopBrowserAsync()
     {
         if (_browserBusy || _capturer == null) return;
+        _tvOpenCts?.Cancel();
         _browserBusy = true;
         BrowserStartButton.IsEnabled = false;
         try
         {
+            // Fecha o browser que abrimos na TV (tecla EXIT) — antes de desligar o stream, para não mostrar erro.
+            if (_browserTv is var (tv, token))
+            {
+                _browserTv = null;
+                try { await SamsungRemote.SendKeyAsync(tv.Address, token, "KEY_EXIT", CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(4)); }
+                catch { }
+            }
             _previewTimer.Stop();
             _browserServer.Stop();
             var c = _capturer;

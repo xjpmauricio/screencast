@@ -15,6 +15,8 @@ public sealed class AppSettings
     public int BrowserPort { get; set; } = 8765;
     public int LastTab { get; set; } // 0 = dispositivos, 1 = browser
     public string? LastDeviceUdn { get; set; }
+    /// <summary>Autorizações da API remota das TVs Samsung (UDN → token), para não voltar a pedir "Permitir".</summary>
+    public Dictionary<string, string> SamsungTokens { get; set; } = new();
 
     private static readonly string FilePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ScreenCast", "settings.json");

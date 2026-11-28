@@ -1,8 +1,8 @@
-<Window x:Class="ScreenCast.MainWindow"
+﻿<Window x:Class="ScreenCast.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ScreenCast"
-        Title="ScreenCast" Width="1160" Height="760" MinWidth="1000" MinHeight="660"
+        Title="ScreenCast" Icon="Assets/ScreenCast.ico" Width="1160" Height="760" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextBrush}"
@@ -373,9 +373,10 @@
                             <TextBlock Text="Como funciona" Margin="0,16,0,10" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                             <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="13" LineHeight="22" HorizontalAlignment="Center" TextAlignment="Left">
                                 <Run Text="1.  Carrega em"/> <Run Text="Iniciar" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><LineBreak/>
-                                <Run Text="2.  Abre o browser (Internet) na TV"/><LineBreak/>
-                                <Run Text="3.  Escreve o endereço que aparece em baixo"/><LineBreak/>
-                                <Run Text="4.  Na TV, clica na imagem para ecrã inteiro"/>
+                                <Run Text="2.  Numa TV Samsung, o browser abre sozinho em ecrã inteiro"/><LineBreak/>
+                                <Run Text="     (da 1.ª vez, aceita o pedido na TV)"/><LineBreak/>
+                                <Run Text="3.  Noutras TVs, abre o browser e escreve o endereço em baixo"/><LineBreak/>
+                                <Run Text="4.  Ao carregar em Parar, o browser da Samsung fecha"/>
                             </TextBlock>
                         </StackPanel>
 
